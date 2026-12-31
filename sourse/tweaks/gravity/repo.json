@@ -1,0 +1,16 @@
+{
+ "name": "Gravity for jinsb",
+ "description": "Unofficial Gravity tweak for jinsb.",
+ "packages": [
+  {
+   "id": "com.julioverne.gravity.jinsb",
+   "name": "Gravity",
+   "version": "0.1",
+   "author": "julioverne (jinsb port)",
+   "description": "Early beta, unofficial. ホーム画面のアイコンが重力で落ちます。実機未テストです。",
+   "section": "Effects",
+   "file": "packages/com.julioverne.gravity.jinsb-0.1.json",
+   "sha256": "4738918fc937595ed2d1e4174cfa987f7154155192f6adfb07184f4874fa7b9c"
+  }
+ ]
+}
