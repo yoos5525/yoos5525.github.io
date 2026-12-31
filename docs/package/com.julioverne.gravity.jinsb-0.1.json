@@ -1,0 +1,100 @@
+{
+ "id": "com.julioverne.gravity.jinsb",
+ "name": "Gravity",
+ "version": "0.1",
+ "author": "julioverne (jinsb port)",
+ "description": "Early beta, unofficial. ホーム画面のアイコンが重力で落ちます。実機未テストです。",
+ "section": "Effects",
+ "prefs": [
+  {
+   "key": "gravity",
+   "title": "重力を有効にする",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "kind": "note",
+   "title": "オンにしてホーム画面に戻ると、アイコンが落ちます。オフにすると元の位置に戻ります。"
+  },
+  {
+   "key": "force",
+   "title": "重力の強さ",
+   "kind": "slider",
+   "default": 1,
+   "min": 0.1,
+   "max": 5,
+   "step": 0.1
+  },
+  {
+   "key": "bounce",
+   "title": "跳ね返り",
+   "kind": "slider",
+   "default": 0.5,
+   "min": 0,
+   "max": 1,
+   "step": 0.05
+  },
+  {
+   "key": "friction",
+   "title": "摩擦",
+   "kind": "slider",
+   "default": 0.5,
+   "min": 0,
+   "max": 1,
+   "step": 0.05
+  },
+  {
+   "key": "resistance",
+   "title": "空気抵抗",
+   "kind": "slider",
+   "default": 0,
+   "min": 0,
+   "max": 10,
+   "step": 0.5
+  },
+  {
+   "key": "rotation",
+   "title": "アイコンを回転",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "accel",
+   "title": "本体の傾きに反応",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "dock",
+   "title": "Dockも対象",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideLabel",
+   "title": "ラベルを隠す",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "explosion",
+   "title": "爆発の強さ",
+   "kind": "slider",
+   "default": 1,
+   "min": 0.1,
+   "max": 5,
+   "step": 0.1
+  },
+  {
+   "key": "explode",
+   "title": "爆発（切り替えるたびに発動）",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "kind": "note",
+   "title": "爆発はスイッチを切り替えるたびに発動します。動きがおかしい場合はオフにするか、リスプリングしてください。"
+  }
+ ],
+ "script": "// Gravity for jinsb - runs in SpringBoard (no \"app\" in package.json).\n//\n// While the switch is on, the icons on screen fall, using UIKit Dynamics. When it goes off every icon goes back to the\n// place it had. Nothing is changed until the switch is first turned on.\n// The idea and the settings come from Gravity by julioverne. This is a rewrite in JavaScript, not the original code.\n\nconst parts = [\"UIDynamicAnimator\", \"UIGravityBehavior\", \"UICollisionBehavior\", \"UIDynamicItemBehavior\", \"UIPushBehavior\"];\nlet ready = !!cls(\"SBIconView\");\nfor (const name of parts) if (!cls(name)) { ready = false; log(`${name}: NOT found`); }\nlog(ready ? \"the classes are there\" : \"NOT in this iOS version, the switch does nothing\");\n\nlet on = true, groups = [], signature = \"\", motion = null;\nlet lastExplode = pref(\"explode\");\n\nconst num = k => Number(pref(k));\nconst active = () => ready && on && !!pref(\"gravity\");\nconst screen = cls(\"UIScreen\").mainScreen().bounds();\n\n// The icons on screen now, grouped by the list view that holds them.\nfunction visibleIcons() {\n  const found = {};\n  for (const icon of views(\"SBIconView\")) {\n    const list = icon.superview();\n    if (!list || !icon.window() || icon.isHidden()) continue;\n    const name = String(list);\n    if (name.indexOf(\"IconListView\") < 0) continue;\n    if (!pref(\"dock\") && name.indexOf(\"Dock\") >= 0) continue;\n    const r = icon.convertRect_toView_(icon.bounds(), null);\n    const x = r[0] + r[2] / 2, y = r[1] + r[3] / 2;\n    if (x < 0 || y < 0 || x > screen[2] || y > screen[3]) continue;\n    const key = String(list.hash());\n    if (!found[key]) found[key] = { list, icons: [], ids: [] };\n    found[key].icons.push(icon);\n    found[key].ids.push(String(icon.hash()));\n  }\n  return found;\n}\nconst signatureOf = f => Object.keys(f).sort().map(k => k + \":\" + f[k].ids.sort().join(\",\")).join(\"|\");\n\nfunction stop() {\n  for (const g of groups) {\n    g.animator.removeAllBehaviors();\n    g.icons.forEach((icon, i) => {\n      icon.setTransform_([1, 0, 0, 1, 0, 0]);\n      icon.setCenter_(g.centers[i]);\n      icon.setIconLabelAlpha_(1);\n    });\n    g.list.setNeedsLayout();\n  }\n  groups = [];\n  signature = \"\";\n}\n\nfunction start(found) {\n  stop();\n  signature = signatureOf(found);\n  for (const key in found) {\n    const { list, icons } = found[key];\n    const centers = icons.map(i => i.center());\n    const animator = cls(\"UIDynamicAnimator\").alloc().initWithReferenceView_(list);\n    const gravity = cls(\"UIGravityBehavior\").alloc().initWithItems_(icons);\n    const walls = cls(\"UICollisionBehavior\").alloc().initWithItems_(icons);\n    const items = cls(\"UIDynamicItemBehavior\").alloc().initWithItems_(icons);\n    walls.setTranslatesReferenceBoundsIntoBoundary_(true);\n    items.setElasticity_(num(\"bounce\"));\n    items.setFriction_(num(\"friction\"));\n    items.setResistance_(num(\"resistance\"));\n    items.setAllowsRotation_(!!pref(\"rotation\"));\n    gravity.setGravityDirection_([0, num(\"force\")]);\n    animator.addBehavior_(items);\n    animator.addBehavior_(walls);\n    animator.addBehavior_(gravity);\n    whenGone(animator, \"removeAllBehaviors\");\n    if (pref(\"hideLabel\")) icons.forEach(i => i.setIconLabelAlpha_(0));\n    groups.push({ list, icons, centers, animator, gravity });\n  }\n}\n\nfunction explode() {\n  for (const g of groups) {\n    for (const icon of g.icons) {\n      const push = cls(\"UIPushBehavior\").alloc().initWithItems_mode_([icon], 1);\n      push.setAngle_(Math.random() * Math.PI * 2);\n      push.setMagnitude_(num(\"explosion\"));\n      g.animator.addBehavior_(push);\n      after(1, () => g.animator.removeBehavior_(push));\n    }\n  }\n}\n\n// Start again when the icons on screen changed (another page, a folder, an app opened).\nfunction check() {\n  if (!active()) return;\n  const found = visibleIcons();\n  if (signatureOf(found) !== signature) start(found);\n}\n\nfunction tilt() {\n  if (!active() || !pref(\"accel\") || !groups.length) return;\n  if (!motion) {\n    const M = cls(\"CMMotionManager\");\n    if (!M) return;\n    motion = M.alloc().init();\n    motion.startAccelerometerUpdates();\n  }\n  const data = motion.accelerometerData();\n  if (!data) return;\n  const a = data.acceleration();\n  const f = num(\"force\");\n  for (const g of groups) g.gravity.setGravityDirection_([a[0] * f, -a[1] * f]);\n}\n\nfunction stopMotion() {\n  if (motion) motion.stopAccelerometerUpdates();\n  motion = null;\n}\n\nhook(\"SBIconView\", \"setIconLabelAlpha:\", (self, orig, alpha) => {\n  orig(active() && pref(\"hideLabel\") ? 0 : alpha);\n});\n\nfunction apply() {\n  const exploding = pref(\"explode\") !== lastExplode;\n  lastExplode = pref(\"explode\");\n  if (!active()) { stop(); stopMotion(); log(\"gravity is off\"); return; }\n  if (!pref(\"accel\")) stopMotion();\n  if (exploding && groups.length) explode();\n  else start(visibleIcons());\n  log(\"gravity is ON\");\n}\n\nonSwitch(state => {\n  on = state;\n  apply();\n});\nonPrefs(apply);\nevery(1, check);\nevery(0.1, tilt);\napply();\nlog(\"Gravity for jinsb 0.1 started\");\n"
+}
