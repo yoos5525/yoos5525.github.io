@@ -1,0 +1,99 @@
+{
+  "id": "com.julioverne.gravity.jinsb",
+  "name": "Gravity",
+  "version": "0.1",
+  "author": "julioverne (jinsb port)",
+  "section": "Effects",
+  "description": "Early beta, unofficial. ホーム画面のアイコンが重力で落ちます。実機未テストです。",
+  "prefs": [
+    {
+      "key": "gravity",
+      "title": "重力を有効にする",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "kind": "note",
+      "title": "オンにしてホーム画面に戻ると、アイコンが落ちます。オフにすると元の位置に戻ります。"
+    },
+    {
+      "key": "force",
+      "title": "重力の強さ",
+      "kind": "slider",
+      "default": 1,
+      "min": 0.1,
+      "max": 5,
+      "step": 0.1
+    },
+    {
+      "key": "bounce",
+      "title": "跳ね返り",
+      "kind": "slider",
+      "default": 0.5,
+      "min": 0,
+      "max": 1,
+      "step": 0.05
+    },
+    {
+      "key": "friction",
+      "title": "摩擦",
+      "kind": "slider",
+      "default": 0.5,
+      "min": 0,
+      "max": 1,
+      "step": 0.05
+    },
+    {
+      "key": "resistance",
+      "title": "空気抵抗",
+      "kind": "slider",
+      "default": 0,
+      "min": 0,
+      "max": 10,
+      "step": 0.5
+    },
+    {
+      "key": "rotation",
+      "title": "アイコンを回転",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "accel",
+      "title": "本体の傾きに反応",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "dock",
+      "title": "Dockも対象",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "hideLabel",
+      "title": "ラベルを隠す",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "explosion",
+      "title": "爆発の強さ",
+      "kind": "slider",
+      "default": 1,
+      "min": 0.1,
+      "max": 5,
+      "step": 0.1
+    },
+    {
+      "key": "explode",
+      "title": "爆発（切り替えるたびに発動）",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "kind": "note",
+      "title": "爆発はスイッチを切り替えるたびに発動します。動きがおかしい場合はオフにするか、リスプリングしてください。"
+    }
+  ]
+}
